@@ -144,12 +144,8 @@ export const LIVE_REFRESH_POLL_MS = 60000;
 
 // Hover text of the small "i" next to each dashboard's filters: the Odoo apps behind the page, and the department that uses them.
 export const PAGE_APP_SOURCES = {
-    sales_finance: "Connected apps: Point of Sale (sales, orders) and Invoicing / Accounting (customer invoices, profit).
-Department: POS",
-    sales_orders: "Connected apps: Sales (quotations, sales orders), Inventory (customer deliveries) and Invoicing (amount still to invoice).
-Department: Sales",
-    purchasing: "Connected apps: Purchase (orders, suppliers) and Inventory (receipts).
-Department: Purchasing",
-    inventory_waste: "Connected apps: Inventory (stock, transfers, scrap, lots), Manufacturing (recipes) and Point of Sale (ingredients used).
-Department: Inventory",
+    sales_finance: "Connected apps: Point of Sale (sales, orders) and Invoicing / Accounting (customer invoices, profit).\nDepartment: POS",
+    sales_orders: "Connected apps: Sales (quotations, sales orders), Inventory (customer deliveries) and Invoicing (amount still to invoice).\nDepartment: Sales",
+    purchasing: "Connected apps: Purchase (orders, suppliers) and Inventory (receipts).\nDepartment: Purchasing",
+    inventory_waste: "Connected apps: Inventory (stock, transfers, scrap, lots), Manufacturing (recipes) and Point of Sale (ingredients used).\nDepartment: Inventory",
 };
