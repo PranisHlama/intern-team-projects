@@ -47,6 +47,8 @@ def mime_message(sender, draft, headers=None):
     for key, value in (headers or {}).items():
         if value: message[key] = value
     message.set_content(draft['body'])
+    if draft.get('html_body'):
+        message.add_alternative(draft['html_body'], subtype='html')
     return base64.urlsafe_b64encode(message.as_bytes()).decode()
 
 

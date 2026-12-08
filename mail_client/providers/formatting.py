@@ -82,10 +82,34 @@ def sanitize_html(value, images=None, external=False):
 def text_html(value):
     return '<div style="white-space:pre-wrap">'+html.escape(value or '').replace('\n','<br>')+'</div>'
 
+# Typography tuned to read like mainstream webmail clients. The body is measured
+# by the host and the frame is resized to fit, so no fixed height is imposed here.
+READER_STYLE = (
+    ":root{color-scheme:light}"
+    "html,body{margin:0;padding:0}"
+    "body{font:15px/1.6 Arial,Helvetica,sans-serif;color:#202124;background:#fff;"
+    "padding:20px 22px;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}"
+    "img{max-width:100%;height:auto;border:0;outline:none;vertical-align:middle}"
+    "table{border-collapse:collapse;max-width:100%}"
+    "td,th{padding:6px;vertical-align:top}"
+    "pre{white-space:pre-wrap;font-family:inherit}"
+    "code{font-family:Consolas,Monaco,monospace;font-size:13px;background:#f1f3f4;padding:1px 4px;border-radius:3px}"
+    "blockquote{border-left:3px solid #dadce0;margin:16px 0;padding:0 16px;color:#5f6368}"
+    "a{color:#1a73e8}"
+    "h1,h2,h3,h4,h5,h6{line-height:1.3;margin:0 0 12px}"
+    "p{margin:0 0 12px}"
+    "hr{border:0;border-top:1px solid #dadce0;margin:16px 0}"
+    ".image-note{color:#9aa0a6;font-size:12px}"
+)
+
+
 def reader_document(value, images=None, external=False):
     body=sanitize_html(value, images, external)
     image_policy = "data: https:" if external else "data:"
-    return '''<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src IMAGE_POLICY; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><style>body{font:15px/1.65 Arial,sans-serif;color:#242833;margin:20px;overflow-wrap:anywhere}table{border-collapse:collapse;max-width:100%}td,th{padding:6px;vertical-align:top}pre{white-space:pre-wrap}blockquote{border-left:3px solid #c9bfdc;margin:16px 0;padding:0 16px;color:#606572}a{color:#716096}img{max-width:100%;height:auto;vertical-align:middle}.image-note{color:#777;font-size:12px}h1,h2,h3{line-height:1.3}p{margin:0 0 12px}</style></head><body>'''.replace('IMAGE_POLICY',image_policy)+body+'</body></html>'
+    return ('''<!doctype html><html><head><meta charset="utf-8">'''
+            '''<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src IMAGE_POLICY; base-uri 'none'; form-action 'none'">'''
+            '''<meta name="referrer" content="no-referrer">'''
+            '''<style>''' + READER_STYLE + '''</style></head><body>''' + body + '</body></html>').replace('IMAGE_POLICY',image_policy)
 
 
 def gmail_html(payload):

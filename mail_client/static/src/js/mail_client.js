@@ -12,12 +12,13 @@ export class ManufacturingMailClient extends Component {
         this.orm = useService('orm');
         this.action = useService('action');
         this.sample = new SampleMailProvider();
+        this.readerToken = 0;
         this.live = { generation: 0, streams: [], pages: [], base: 0 };
         this.searchTimer = null;
         this.state = proxy({
             demo: new URLSearchParams(window.location.search).has('debug') && new URLSearchParams(window.location.search).get('mail_sample') === '1', accounts: [], loading: false, error: '', notice: '',
             mailboxFailures: [], accountId: 'all', folder: 'inbox', query: '', unread: false,
-            page: 0, rows: [], total: 0, selected: null, composer: null,
+            page: 0, rows: [], total: 0, selected: null, composer: null, readerHeight: 220,
             mailboxesExpanded: false, expandedMailboxIds: [],
             dirty: false, showAccountForm: false, saving: false, composerExpanded: false, liveBusy: false, liveHasNext: false, liveBase: 0,
             accountForm: { name: '', provider: 'gmail', email: '' },
@@ -68,6 +69,45 @@ export class ManufacturingMailClient extends Component {
     get selectedAccount() { return this.accounts.find(a => a.id === this.state.selected?.accountId); }
     accountEmail(id) { return this.accounts.find(a => a.id === id)?.email || ''; }
     formatDate(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+    formatFullDate(value) {
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+    initial(item) {
+        const value = (item?.senderName || item?.sender || '?').trim();
+        return (value.charAt(0) || '?').toUpperCase();
+    }
+    recipientSummary(item) {
+        const to = (item?.to || '').trim();
+        return to ? `to ${to}` : 'to me';
+    }
+    senderAddress(item) {
+        const sender = (item?.sender || '').trim();
+        return sender ? `<${sender}>` : '';
+    }
+    // Resize the sandboxed reader frame to its content so a short message does not
+    // leave a blank white block and a long one does not nest scrollbars (as in Gmail).
+    // Measured from the component root to avoid depending on OWL refs/load hooks.
+    startReaderMeasure() {
+        const token = ++this.readerToken;
+        const tick = () => {
+            if (token !== this.readerToken) return;
+            const root = this.el || document;
+            const frame = root.querySelector('.mmc-formatted-body');
+            if (!frame || !frame.isConnected) return;
+            let doc;
+            try { doc = frame.contentDocument; } catch { return; }
+            if (!doc) return;
+            try {
+                const body = doc.body;
+                const content = body ? Math.max(body.scrollHeight, body.offsetHeight) : 0;
+                const height = Math.max(140, content + 2);
+                if (height && Math.abs(height - this.state.readerHeight) > 1) this.state.readerHeight = height;
+            } catch { /* frame detached or navigated */ }
+        };
+        // Retried after paints so late-loading inline/external images are included.
+        for (const delay of [0, 120, 350, 800, 1500]) setTimeout(tick, delay);
+    }
     async loadAccounts() {
         this.state.loading = true;
         try {
@@ -146,6 +186,7 @@ export class ManufacturingMailClient extends Component {
             this.state.composer = { ...row }; this.state.composerExpanded = false; this.state.selected = null;
         } else {
             this.sample.setRead(row.id, true);
+            this.state.readerHeight = 220;
             this.state.selected = this.sample.getMessage(row.id);
             this.state.composer = null;
             this.refresh();
@@ -157,16 +198,10 @@ export class ManufacturingMailClient extends Component {
         if (!message) return;
         this.sample.setRead(message.id, false); this.state.selected = null; this.refresh();
     }
-    compose(reply = false) {
-        if (!this.canCompose || !this.canLeaveComposer()) return;
-        if (reply && !this.supports(this.selectedAccount, 'reply')) return;
-        const message = reply ? this.state.selected : null;
-        const accountId = message?.accountId || (this.sendingAccounts.some(a => a.id === this.state.accountId) ? this.state.accountId : this.sendingAccounts[0].id);
-        this.state.composer = {
-            id: null, accountId, to: message?.replyTo || message?.sender || '',
-            subject: message ? (/^re:/i.test(message.subject) ? message.subject : `Re: ${message.subject}`) : '',
-            body: '', replyToId: message?.id || null,
-        };
+    compose() {
+        if (!this.state.demo || !this.canCompose || !this.canLeaveComposer()) return;
+        const accountId = this.sendingAccounts.some(a => a.id === this.state.accountId) ? this.state.accountId : this.sendingAccounts[0].id;
+        this.state.composer = { id: null, accountId, to: '', subject: '', body: '', replyToId: null };
         this.state.dirty = false; this.state.composerExpanded = false; this.state.error = ''; this.state.notice = '';
     }
     editDraft(field, value) { if (field === 'accountId' && !this.state.demo) value = Number(value); this.state.composer[field] = value; this.state.dirty = true; }
@@ -306,7 +341,9 @@ export class ManufacturingMailClient extends Component {
             this.state.dirty = false;
             if (draft) { this.state.composer = { ...item, accountId: row.accountId, replyToId: null }; this.state.selected = null; }
             else {
+                this.state.readerHeight = 220;
                 this.state.selected = { ...item, accountId: row.accountId, externalImagesLoaded: false }; this.state.composer = null;
+                this.startReaderMeasure();
                 if (!item.isRead && this.supports(this.selectedAccount, 'read_state')) {
                     await this.orm.call('mail_client.account', 'set_read', [[row.accountId], row.id, true]);
                     row.isRead = true;
@@ -317,7 +354,7 @@ export class ManufacturingMailClient extends Component {
     }
     toggleExternalImages() {
         const item=this.state.selected;
-        if (item?.hasExternalImages && item.bodyDocumentExternal) item.externalImagesLoaded=!item.externalImagesLoaded;
+        if (item?.hasExternalImages && item.bodyDocumentExternal) { item.externalImagesLoaded=!item.externalImagesLoaded; this.startReaderMeasure(); }
     }
     async markLiveUnread() {
         const item = this.state.selected;
@@ -373,6 +410,20 @@ export class ManufacturingMailClient extends Component {
     async manageAccounts() {
         if (!this.canLeaveComposer()) return;
         await this.action.doAction('mail_client.action_mail_accounts');
+    }
+    async newVisualMessage() {
+        if (!this.canLeaveComposer()) return;
+        await this.action.doAction('mail_client.action_new_mail_message');
+    }
+    async replyWithVisualBuilder() {
+        const item = this.state.selected;
+        if (!item || !this.supports(this.selectedAccount, 'reply')) return;
+        try {
+            const action = await this.orm.call('mail_client.message', 'action_create_reply', [item.accountId, item.id]);
+            await this.action.doAction(action);
+        } catch (error) {
+            this.liveError(error, 'Could not start a reply.');
+        }
     }
     showAccountForm(account = null) {
         if (this.state.saving || !this.canLeaveComposer()) return;

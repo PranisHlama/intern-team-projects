@@ -7,7 +7,7 @@
         <div t-if="this.state.notice" class="mmc-alert" role="status"><span t-out="this.state.notice"/><button class="mmc-link" t-on-click="() => this.state.notice = ''">Dismiss</button></div>
         <div class="mmc-workspace">
             <aside class="mmc-sidebar" aria-label="Mail navigation">
-                <button type="button" class="mmc-button mmc-compose" t-att-disabled="!this.canCompose or this.state.liveBusy" t-on-click="() => this.compose()"><svg class="mmc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M15 5l4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg> Compose</button>
+                <button type="button" class="mmc-button mmc-compose" t-att-disabled="!this.sendingAccounts.length or this.state.liveBusy" t-on-click="() => this.newVisualMessage()"><svg class="mmc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M15 5l4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg> Compose</button>
                 <button type="button" t-att-class="'mmc-nav ' + (this.state.accountId === 'all' and this.state.folder === 'inbox' ? 'is-active' : '')" aria-label="All Inbox" t-on-click="() => this.changeView('all')"><svg class="mmc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M4 4h16l2 10v6H2v-6zM2 14h6l2 3h4l2-3h6"/></svg><span>All Inbox</span><small class="mmc-count" t-if="this.unreadCount('all')" t-out="this.unreadCount('all')"/></button>
                 <button t-if="this.hasDraftAccounts" type="button" t-att-class="'mmc-nav ' + (this.state.accountId === 'all' and this.state.folder === 'drafts' ? 'is-active' : '')" t-on-click="() => this.changeView('all', 'drafts')"><svg class="mmc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M14 2H5v20h14V7zM14 2v5h5M8 12h8M8 16h6"/></svg><span>Drafts</span></button>
                 <section class="mmc-nav-section" aria-label="Mailboxes">
@@ -52,18 +52,51 @@
                     </div>
                 </section>
                 <section t-else="" class="mmc-reader" aria-label="Message reader">
-                    <div class="mmc-reader-toolbar"><button type="button" class="mmc-button" t-on-click="() => this.backToInbox()">← Back to inbox</button><button t-if="this.supports(this.selectedAccount, 'read_state')" type="button" class="mmc-link" t-on-click="() => this.markUnread()">Mark unread</button><span class="mmc-chip" t-out="this.accountName(this.state.selected.accountId) + (this.state.demo ? ' sample' : '')"/></div>
-                    <h2 class="mmc-message-subject" t-out="this.state.selected.subject"/>
-                    <article class="mmc-message-card">
-                        <div class="mmc-message-meta"><span class="mmc-avatar" aria-hidden="true" t-out="this.state.selected.senderName.slice(0, 1)"/><div><strong t-out="'From: ' + this.state.selected.senderName"/><span t-if="this.state.selected.sender !== this.state.selected.senderName" class="mmc-sender-address" t-out="this.state.selected.sender"/><small t-out="'To: ' + (this.state.selected.to || '(not provided in message headers)')"/></div><time t-out="this.formatDate(this.state.selected.date)"/></div>
-                        <div t-if="this.state.selected.hasExternalImages" class="mmc-image-notice" role="status">
-                            <span t-out="this.state.selected.externalImagesLoaded ? 'External images loaded for this message.' : 'External images are blocked. Loading them contacts the sender’s image servers.'"/>
-                            <button type="button" class="mmc-button" t-on-click="() => this.toggleExternalImages()" t-out="this.state.selected.externalImagesLoaded ? 'Block external images' : 'Load external images'"/>
+                    <div class="mmc-reader-content">
+                        <div class="mmc-reader-toolbar">
+                            <button type="button" class="mmc-reader-back" t-on-click="() => this.backToInbox()" aria-label="Back to message list"><svg class="mmc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+                            <span class="mmc-chip" t-out="this.accountName(this.state.selected.accountId) + (this.state.demo ? ' sample' : '')"/>
+                            <button t-if="this.supports(this.selectedAccount, 'read_state')" type="button" class="mmc-reader-text-action" t-on-click="() => this.markUnread()">Mark unread</button>
                         </div>
-                        <iframe t-if="this.state.selected.bodyDocument" class="mmc-formatted-body" title="Email content" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" t-att-srcdoc="this.state.selected.externalImagesLoaded ? this.state.selected.bodyDocumentExternal : this.state.selected.bodyDocument"/>
-                        <div t-else="" class="mmc-message-body" t-out="this.state.selected.body"/>
-                        <button t-if="this.supports(this.selectedAccount, 'reply')" type="button" class="mmc-button" t-on-click="() => this.compose(true)">Reply</button>
-                    </article>
+                        <h2 class="mmc-message-subject" t-out="this.state.selected.subject || '(No subject)'"/>
+                        <article class="mmc-message-card">
+                            <header class="mmc-message-meta">
+                                <span class="mmc-avatar" aria-hidden="true" t-out="this.initial(this.state.selected)"/>
+                                <div class="mmc-message-who">
+                                    <div class="mmc-who-line">
+                                        <strong t-out="this.state.selected.senderName || this.state.selected.sender || 'Unknown sender'"/>
+                                        <span t-if="this.state.selected.sender" class="mmc-sender-address" t-out="this.senderAddress(this.state.selected)"/>
+                                    </div>
+                                    <div class="mmc-message-recipient">
+                                        <span class="mmc-to-line" t-out="this.recipientSummary(this.state.selected)"/>
+                                        <details class="mmc-message-details">
+                                            <summary aria-label="Show message details">Details</summary>
+                                            <dl>
+                                                <dt>From</dt><dd t-out="this.state.selected.sender || this.state.selected.senderName || 'Unknown sender'"/>
+                                                <dt>To</dt><dd t-out="this.state.selected.to || this.accountEmail(this.state.selected.accountId) || 'Not provided'"/>
+                                                <dt t-if="this.state.selected.replyTo and this.state.selected.replyTo !== this.state.selected.sender">Reply-to</dt><dd t-if="this.state.selected.replyTo and this.state.selected.replyTo !== this.state.selected.sender" t-out="this.state.selected.replyTo"/>
+                                                <dt>Date</dt><dd t-out="this.formatFullDate(this.state.selected.date)"/>
+                                            </dl>
+                                        </details>
+                                    </div>
+                                </div>
+                                <div class="mmc-message-header-actions">
+                                    <time t-att-title="this.formatFullDate(this.state.selected.date)" t-out="this.formatDate(this.state.selected.date)"/>
+                                    <button t-if="this.supports(this.selectedAccount, 'reply')" type="button" class="mmc-reply-button" t-on-click="() => this.replyWithVisualBuilder()"><svg class="mmc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17l-5-5 5-5M4 12h10a6 6 0 0 1 6 6v1"/></svg><span>Reply</span></button>
+                                </div>
+                            </header>
+                            <div t-if="this.state.selected.hasExternalImages and !this.state.selected.externalImagesLoaded" class="mmc-image-notice" role="status">
+                                <span class="mmc-image-notice-text"><svg class="mmc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>Images are blocked to protect your privacy.</span>
+                                <button type="button" class="mmc-button mmc-image-button" t-on-click="() => this.toggleExternalImages()">Show images</button>
+                            </div>
+                            <div t-if="this.state.selected.hasExternalImages and this.state.selected.externalImagesLoaded" class="mmc-image-notice mmc-image-notice-loaded" role="status">
+                                <span class="mmc-image-notice-text">External images are displayed.</span>
+                                <button type="button" class="mmc-link" t-on-click="() => this.toggleExternalImages()">Block images</button>
+                            </div>
+                            <iframe t-if="this.state.selected.bodyDocument" class="mmc-formatted-body" title="Email content" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" t-att-style="'height:' + this.state.readerHeight + 'px'" t-att-srcdoc="this.state.selected.externalImagesLoaded ? this.state.selected.bodyDocumentExternal : this.state.selected.bodyDocument" t-on-load="() => this.startReaderMeasure()"/>
+                            <div t-else="" class="mmc-message-body" t-out="this.state.selected.body"/>
+                        </article>
+                    </div>
                 </section>
             </section>
         </div>

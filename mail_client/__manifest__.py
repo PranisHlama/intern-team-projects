@@ -5,11 +5,13 @@
     'category': 'Productivity',
     'license': 'LGPL-3',
     'external_dependencies': {'python': ['requests', 'cryptography']},
-    'depends': ['base', 'web'],
+    'depends': ['base', 'web', 'mass_mailing'],
     'data': [
         'security/mail_client_security.xml',
+        'security/mail_message_security.xml',
         'views/mail_account_views.xml',
         'views/mail_client_menus.xml',
+        'views/mail_message_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

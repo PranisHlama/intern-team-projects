@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mail_message_list" model="ir.ui.view">
+        <field name="name">mail_client.message.list</field>
+        <field name="model">mail_client.message</field>
+        <field name="arch" type="xml"><list string="Mail Client Messages" decoration-success="state == 'sent'">
+            <field name="subject"/><field name="recipient"/><field name="account_id"/><field name="state"/><field name="write_date"/>
+        </list></field>
+    </record>
+    <record id="view_mail_message_form" model="ir.ui.view">
+        <field name="name">mail_client.message.form</field>
+        <field name="model">mail_client.message</field>
+        <field name="arch" type="xml"><form string="Email" create="1" edit="1">
+            <header>
+                <button name="action_send" type="object" string="Send" class="oe_highlight" invisible="state != 'draft'" confirm="Send this email now?"/>
+                <field name="state" widget="statusbar" statusbar_visible="draft,sent"/>
+            </header>
+            <sheet>
+                <div class="oe_title"><h1><field name="subject" placeholder="Subject" readonly="state != 'draft'"/></h1></div>
+                <group>
+                    <group><field name="account_id" readonly="state != 'draft'" options="{'no_create': True}"/><field name="recipient" placeholder="recipient@example.com" readonly="state != 'draft'"/></group>
+                    <group><field name="owner_id" readonly="1"/><field name="company_id" readonly="1" groups="base.group_multi_company"/><field name="sent_at" invisible="state != 'sent'"/></group>
+                </group>
+                <notebook>
+                    <page string="Email Body" name="body">
+                        <field name="body_arch" class="o_mail_body_mailing" widget="mass_mailing_html" required="state == 'draft'" readonly="state != 'draft'"
+                            options="{'inline_field': 'body_html', 'filterTemplates': True}"/>
+                        <field name="body_html" invisible="1"/>
+                        <field name="reply_to_id" invisible="1"/>
+                        <field name="is_template" invisible="1" readonly="1"/>
+                        <field name="mailing_model_id" invisible="1" readonly="1"/>
+                    </page>
+                </notebook>
+            </sheet>
+        </form></field>
+    </record>
+    <record id="action_new_mail_message" model="ir.actions.act_window">
+        <field name="name">New Email</field><field name="res_model">mail_client.message</field><field name="view_mode">form</field><field name="target">current</field>
+        <field name="context">{'default_owner_id': uid, 'default_company_id': allowed_company_ids[0]}</field>
+    </record>
+    <record id="action_mail_messages" model="ir.actions.act_window">
+        <field name="name">Messages</field><field name="res_model">mail_client.message</field><field name="view_mode">list,form</field>
+        <field name="domain">[('owner_id', '=', uid)]</field>
+        <field name="context">{'default_owner_id': uid, 'default_company_id': allowed_company_ids[0]}</field>
+    </record>
+    <menuitem id="menu_mail_client_messages" name="Messages" parent="menu_mail_client_root" action="action_mail_messages" sequence="15" groups="group_mail_client_user"/>
+</odoo>

@@ -104,7 +104,8 @@ class OutlookProvider:
 
     def save_draft(self, *, draft, draft_id=None, reply_to_id=None):
         payload = {'subject': draft['subject'], 'toRecipients': recipients(draft['to']) if draft['to'].strip() else [],
-                   'body': {'contentType': 'Text', 'content': draft['body']}}
+                   'body': {'contentType': 'HTML', 'content': draft['html_body']} if draft.get('html_body') else
+                           {'contentType': 'Text', 'content': draft['body']}}
         if draft_id:
             self.get_draft(draft_id=draft_id)
         elif reply_to_id:

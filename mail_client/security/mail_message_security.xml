@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mail_message_company_rule" model="ir.access">
+        <field name="name">Mail Client messages: allowed companies</field>
+        <field name="model_id" ref="model_mail_client_message"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="mail_message_owner_rule" model="ir.access">
+        <field name="name">Mail Client users: own composed messages</field>
+        <field name="model_id" ref="model_mail_client_message"/>
+        <field name="group_id" ref="group_mail_client_user"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('owner_id', '=', user.id)]</field>
+    </record>
+    <record id="mail_message_manager_rule" model="ir.access">
+        <field name="name">Mail Client managers: own composed messages</field>
+        <field name="model_id" ref="model_mail_client_message"/>
+        <field name="group_id" ref="group_mail_client_manager"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('owner_id', '=', user.id)]</field>
+    </record>
+</odoo>

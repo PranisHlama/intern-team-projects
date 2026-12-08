@@ -81,11 +81,14 @@ class SMTPProvider:
         return True
 
     def send_message(self, draft, headers=None):
-        if not isinstance(draft, dict) or set(draft) != {'to', 'subject', 'body'}:
+        if not isinstance(draft, dict) or set(draft) - {'to', 'subject', 'body', 'html_body'} or not {'to', 'subject', 'body'} <= set(draft):
             raise ProviderError('Invalid message fields.')
         for key, maximum in (('to', 4096), ('subject', 998), ('body', 200000)):
             if not isinstance(draft[key], str) or not draft[key].strip() or len(draft[key]) > maximum:
                 raise ProviderError('Enter recipient, subject and message within the supported limits.')
+        html_body = draft.get('html_body', '')
+        if not isinstance(html_body, str) or len(html_body) > 1000000:
+            raise ProviderError('The HTML message body is invalid or too large.')
         if '\r' in draft['subject'] or '\n' in draft['subject']:
             raise ProviderError('The subject cannot contain line breaks.')
         addresses = [p['emailAddress']['address'] for p in recipients(draft['to'])]
@@ -103,6 +106,8 @@ class SMTPProvider:
             if value:
                 message[key] = value
         message.set_content(draft['body'])
+        if html_body:
+            message.add_alternative(html_body, subtype='html')
         with self._session() as client:
             refused = client.send_message(message, from_addr=self.email, to_addrs=addresses)
         return {'accepted': True, 'accepted_count': len(addresses)-len(refused),

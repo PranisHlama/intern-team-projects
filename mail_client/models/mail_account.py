@@ -325,10 +325,10 @@ class MailClientAccount(models.Model):
     def _draft(self, draft):
         if not isinstance(draft, dict) or set(draft) - {'to', 'subject', 'body'}:
             raise ValidationError(_('Invalid draft fields.'))
-        for key, maximum in [('to', 4096), ('subject', 998), ('body', 200000)]:
+        for key, maximum in [('to', 4096), ('subject', 998), ('body', 200000), ('html_body', 1000000)]:
             if not isinstance(draft.get(key, ''), str) or len(draft.get(key, '')) > maximum:
                 raise ValidationError(_('Draft field is invalid or too long.'))
-        return {key: draft.get(key, '') for key in ('to', 'subject', 'body')}
+        return {key: draft.get(key, '') for key in ('to', 'subject', 'body', 'html_body')}
 
     def list_messages(self, folder='inbox', cursor=None, limit=25, query='', unread=False):
         self._require_owner()
