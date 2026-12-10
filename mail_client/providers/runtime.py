@@ -6,7 +6,6 @@ import logging
 import os
 import re
 import secrets
-import stat
 import time
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
@@ -21,80 +20,20 @@ class ProviderError(Exception):
     """A deliberately sanitized, user-facing integration error."""
 
 
-def _get_env(key, default=None):
-    """Get env var, treating empty string as unset."""
-    value = os.environ.get(key)
-    return value if value else default
+def _server_configuration():
+    """Load and validate required server settings from the Odoo process environment."""
+    encryption_key = os.environ.get('MC_ENCRYPTION_KEY')
+    base_url = os.environ.get('MC_BASE_URL')
 
-
-def _load_module_env():
-    """Load .env file from module directory."""
-    # Module root is parent of providers/
-    module_root = Path(__file__).resolve().parent.parent
-    env_path = module_root / '.env'
-    if not env_path.exists():
-        return {}
-    try:
-        config = {}
-        for line in env_path.read_text().splitlines():
-            line = line.strip()
-            if not line or line.startswith('#') or '=' not in line:
-                continue
-            key, value = line.split('=', 1)
-            config[key.strip()] = value.strip().strip('"\'')
-        return config
-    except OSError:
-        return {}
-
-
-def _load_json_config():
-    """Load JSON config file if exists and valid."""
-    config_path = Path(_get_env('MC_CONFIG_FILE', '/var/lib/odoo/mail-client-config.json'))
-    try:
-        if config_path.is_symlink():
-            raise ProviderError('Config file must not be a symlink.')
-        mode = config_path.stat().st_mode
-        if mode & 0o077:
-            raise ProviderError('Config file must have 600 permissions.')
-        content = config_path.read_text()
-        return json.loads(content)
-    except (OSError, json.JSONDecodeError):
-        return None
-
-
-def server_configuration():
-    """Load base config: encryption_key, base_url from env vars or .env file or JSON file."""
-    # Priority 1: System environment variables (highest)
-    encryption_key = _get_env('MC_ENCRYPTION_KEY')
-    base_url = _get_env('MC_BASE_URL')
-    source = 'environment'
-
-    # Priority 2: Module .env file
-    if not encryption_key or not base_url:
-        module_env = _load_module_env()
-        encryption_key = encryption_key or module_env.get('MC_ENCRYPTION_KEY')
-        base_url = base_url or module_env.get('MC_BASE_URL')
-        if encryption_key or base_url:
-            source = 'module_env'
-
-    # Priority 3: JSON file fallback
-    if not encryption_key or not base_url:
-        file_config = _load_json_config()
-        if file_config:
-            encryption_key = encryption_key or file_config.get('encryption_key')
-            base_url = base_url or file_config.get('base_url')
-            source = 'file'
-
-    # Validate
     if not encryption_key:
-        raise ProviderError('Encryption key not configured. Set MC_ENCRYPTION_KEY in environment, .env file, or JSON config.')
+        raise ProviderError('Encryption key not configured. Set MC_ENCRYPTION_KEY for the Odoo process.')
     try:
         Fernet(encryption_key.encode())
     except Exception:
         raise ProviderError('Invalid encryption key format. Must be base64-encoded 32-byte Fernet key.')
 
     if not base_url:
-        raise ProviderError('Base URL not configured. Set MC_BASE_URL in environment, .env file, or JSON config.')
+        raise ProviderError('Base URL not configured. Set MC_BASE_URL for the Odoo process.')
     # Validate URL format (HTTPS or localhost)
     parsed = urlparse(base_url)
     if parsed.scheme != 'https' and not (parsed.scheme == 'http' and parsed.hostname in ('localhost', '127.0.0.1')):
@@ -102,69 +41,40 @@ def server_configuration():
     if parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment:
         raise ProviderError('Base URL must not contain credentials, path, query, or fragment.')
 
-    _logger.info("Mail Client config loaded from: %s", source)
     return {
         'encryption_key': encryption_key,
         'base_url': base_url.rstrip('/'),
-        '_source': source,
+        '_source': 'environment',
     }
 
 
+def server_configuration():
+    """Load and validate base config from environment variables."""
+    config = _server_configuration()
+    _logger.info("Mail Client config loaded from: environment")
+    return config
+
+
 def configuration(provider):
-    """Load OAuth provider config: client_id, client_secret, tenant, redirect_uri."""
+    """Load OAuth provider config from the Odoo process environment."""
     if provider not in ('gmail', 'outlook'):
         raise ProviderError('OAuth is available only for Gmail and Outlook.')
 
-    base = server_configuration()
-    source = base['_source']
-    redirect_uri = base['base_url'] + '/mail/oauth/callback'
-
-    # Helper to get value from priority sources
-    def get_config(key, default=None):
-        val = _get_env(key)
-        if val:
-            return val
-        if source == 'module_env':
-            module_env = _load_module_env()
-            val = module_env.get(key)
-            if val:
-                return val
-        if source == 'file':
-            file_config = _load_json_config()
-            if file_config:
-                val = file_config.get('gmail', {}).get(key) or file_config.get('outlook', {}).get(key)
-                if val:
-                    return val
-        return default
-
-    if provider == 'gmail':
-        client_id = get_config('MC_GMAIL_CLIENT_ID')
-        client_secret = get_config('MC_GMAIL_CLIENT_SECRET')
-        if not client_id or not client_secret:
-            raise ProviderError('Gmail OAuth not configured. Set MC_GMAIL_CLIENT_ID and MC_GMAIL_CLIENT_SECRET.')
-        return {
-            **base,
-            'client_id': client_id,
-            'client_secret': client_secret,
-            'redirect_uri': redirect_uri,
-            'tenant': 'common',
-            '_source': source,
-        }
-
-    # Outlook
-    client_id = get_config('MC_OUTLOOK_CLIENT_ID')
-    client_secret = get_config('MC_OUTLOOK_CLIENT_SECRET')
-    tenant = get_config('MC_OUTLOOK_TENANT', 'common')
+    base = _server_configuration()
+    prefix = 'MC_GMAIL_' if provider == 'gmail' else 'MC_OUTLOOK_'
+    client_id = os.environ.get(prefix + 'CLIENT_ID')
+    client_secret = os.environ.get(prefix + 'CLIENT_SECRET')
     if not client_id or not client_secret:
-        raise ProviderError('Outlook OAuth not configured. Set MC_OUTLOOK_CLIENT_ID and MC_OUTLOOK_CLIENT_SECRET.')
+        raise ProviderError(f'{provider.title()} OAuth not configured. Set {prefix}CLIENT_ID and {prefix}CLIENT_SECRET for the Odoo process.')
+
     return {
-            **base,
-            'client_id': client_id,
-            'client_secret': client_secret,
-            'redirect_uri': redirect_uri,
-            'tenant': tenant,
-            '_source': source,
-        }
+        **base,
+        'client_id': client_id,
+        'client_secret': client_secret,
+        'redirect_uri': base['base_url'] + '/mail/oauth/callback',
+        'tenant': os.environ.get('MC_OUTLOOK_TENANT') or 'common' if provider == 'outlook' else 'common',
+        '_source': 'environment',
+    }
 
 
 def http_json(method, url, *, headers=None, params=None, data=None, payload=None):

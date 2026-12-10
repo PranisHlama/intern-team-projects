@@ -20,32 +20,54 @@ To update the module, deploy the changed addon and upgrade Mail Client using the
 
 ## 3. Server Configuration
 
-Set the following values for the Odoo process. They can be supplied by system environment variables, a `.env` file in the module root or a JSON file. Configure the values in one source where possible. Environment variables take precedence over `.env`, which takes precedence over JSON for the base settings.
+Configure Mail Client through environment variables available to the Odoo process. The module does not parse `.env` files itself and requires no dotenv dependency. How you provide those variables depends on how Odoo is started:
 
-| Name | Required | Value |
+- **Docker Compose:** add a host-side env file to the Odoo service with `env_file` (example below). Compose injects the values into the container; do not mount the env file into it.
+- **Local development:** export the variables in the shell before starting Odoo. The exported values are inherited by that Odoo process; a separate terminal or an already-running Odoo service will not see them.
+- **Long-running local/server service:** configure the variables in the service manager (for example, a systemd `EnvironmentFile`) or the deployment platform, then restart Odoo so the process receives them.
+
+Required base settings:
+
+| Variable | Required | Value |
 |---|---:|---|
-| `MC_ENCRYPTION_KEY` | Yes | Fernet key, URL-safe base64 encoding of 32 bytes. Used by the encrypted credential vault. |
-| `MC_BASE_URL` | Yes | Odoo origin only, such as `https://odoo.example.com`. No path, credentials, query or fragment. HTTPS is required except for localhost development. |
-| `MC_CONFIG_FILE` | No | JSON file path. Defaults to `/var/lib/odoo/mail-client-config.json`. |
+| `MC_ENCRYPTION_KEY` | Yes | Fernet key, URL-safe base64 encoding of 32 bytes. Encrypts credentials in the vault. |
+| `MC_BASE_URL` | Yes | Public Odoo origin only, e.g. `https://odoo.example.com`; HTTPS required except localhost development. |
+| `MC_GMAIL_CLIENT_ID` / `MC_GMAIL_CLIENT_SECRET` | For Gmail | OAuth application credentials. |
+| `MC_OUTLOOK_CLIENT_ID` / `MC_OUTLOOK_CLIENT_SECRET` | For Outlook | OAuth application credentials. |
+| `MC_OUTLOOK_TENANT` | No | Tenant identifier; defaults to `common`. |
 
-Generate a Fernet key with:
+Generate an encryption key with:
 
 ```bash
 python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-Keep the key secret and preserve it while encrypted credentials remain in use. Do not commit secrets or real `.env` files. Restrict access to configuration files to the Odoo service account and authorized administrators.
-
-When using JSON, the base keys are `encryption_key` and `base_url`. OAuth sections are documented below. If `MC_CONFIG_FILE` is set, it selects the JSON path; otherwise the default path is used. The JSON file must not be a symlink and must have mode `600` (no group or other permissions).
-
-Example `.env` entries (replace placeholders):
+Example `secrets/odoo.env` (keep it out of Git and restrict host access):
 
 ```dotenv
 MC_ENCRYPTION_KEY=<FERNET_KEY>
 MC_BASE_URL=https://odoo.example.com
+MC_GMAIL_CLIENT_ID=<GOOGLE_CLIENT_ID>
+MC_GMAIL_CLIENT_SECRET=<GOOGLE_CLIENT_SECRET>
+MC_OUTLOOK_CLIENT_ID=<MICROSOFT_CLIENT_ID>
+MC_OUTLOOK_CLIENT_SECRET=<MICROSOFT_CLIENT_SECRET>
+MC_OUTLOOK_TENANT=common
 ```
 
-The credential vault encrypts OAuth tokens and POP3 settings outside the addon directory. The module also stores POP3 username, password, host and port fields on the Odoo account record, so protect the Odoo database and backups as well.
+In Compose, add `env_file: ./secrets/odoo.env` to the `odoo` service. Compose resolves this path on the host relative to the Compose project/file; it injects the values into the container environment, so no env-file volume mount is needed. For example:
+
+```yaml
+services:
+  odoo:
+    env_file:
+      - ./secrets/odoo.env
+```
+
+For a local development shell, export the variables before launching Odoo, for example `set -a; . ./secrets/odoo.env; set +a; odoo`. These shell exports last only for that shell and child processes. To keep settings available across service restarts, configure them in the service manager instead. Restart Odoo after changing environment settings.
+
+Preserve `MC_ENCRYPTION_KEY` while encrypted credentials exist, and store secrets through your deployment platform’s secret manager in production.
+
+The account credential vault is separate from configuration. It encrypts OAuth tokens and POP3 credentials under `/var/lib/odoo/mail-client-secrets` by default. Keep `/var/lib/odoo` persistent. The module also stores POP3 connection settings on Odoo account records, so protect the database and backups.
 
 ## 4. Email Provider Setup
 
@@ -60,25 +82,7 @@ The credential vault encrypts OAuth tokens and POP3 settings outside the addon d
    ```
 
    Example: `https://odoo.example.com/mail/oauth/callback`.
-4. Provide the client credentials using environment variables or the selected configuration source:
-
-   ```text
-   MC_GMAIL_CLIENT_ID=<GOOGLE_CLIENT_ID>
-   MC_GMAIL_CLIENT_SECRET=<GOOGLE_CLIENT_SECRET>
-   ```
-
-   In JSON, place those exact keys in the `gmail` object, alongside the base keys:
-
-   ```json
-   {
-     "encryption_key": "<FERNET_KEY>",
-     "base_url": "https://odoo.example.com",
-     "gmail": {
-       "MC_GMAIL_CLIENT_ID": "<GOOGLE_CLIENT_ID>",
-       "MC_GMAIL_CLIENT_SECRET": "<GOOGLE_CLIENT_SECRET>"
-     }
-   }
-   ```
+4. Set `MC_GMAIL_CLIENT_ID` and `MC_GMAIL_CLIENT_SECRET` in the Odoo process environment or your deployment's secret manager. Docker Compose can read them from the `odoo.env` file described above.
 5. As the intended mailbox owner, open **Mail Client → Account Setups**, create an account with provider **Gmail**, then select **Connect / Reconnect**. Sign in to the intended Google account and approve access.
 
 The requested scope is `https://www.googleapis.com/auth/gmail.modify`. The authorization request also asks for offline access and account selection/consent. Register the callback exactly, including scheme, hostname and port.
@@ -97,15 +101,7 @@ The requested scope is `https://www.googleapis.com/auth/gmail.modify`. The autho
    - `User.Read`
    - `Mail.ReadWrite`
    - `Mail.Send`
-3. Provide the client ID, secret and, if needed, tenant identifier:
-
-   ```text
-   MC_OUTLOOK_CLIENT_ID=<MICROSOFT_CLIENT_ID>
-   MC_OUTLOOK_CLIENT_SECRET=<MICROSOFT_CLIENT_SECRET>
-   MC_OUTLOOK_TENANT=<TENANT_ID>
-   ```
-
-   `MC_OUTLOOK_TENANT` defaults to `common`. In JSON, put these exact keys inside an `outlook` object, alongside `encryption_key` and `base_url`.
+3. Set `MC_OUTLOOK_CLIENT_ID` and `MC_OUTLOOK_CLIENT_SECRET` in the Odoo process environment or your deployment's secret manager. Optionally set `MC_OUTLOOK_TENANT`; it defaults to `common`.
 4. As the intended mailbox owner, create an account with provider **Outlook** under **Mail Client → Account Setups**, then select **Connect / Reconnect** and complete Microsoft sign-in and consent.
 
 ### POP3 + SMTP
@@ -129,11 +125,11 @@ The form defaults to POP3 `pop.gmail.com:995` and SMTP `smtp.gmail.com:465` with
 
 | Problem | Checks |
 |---|---|
-| Missing/invalid encryption key | Set `MC_ENCRYPTION_KEY` to a valid Fernet key. Ensure it is available to the Odoo process. |
+| Missing/invalid encryption key | Set `MC_ENCRYPTION_KEY` to a valid Fernet key in the environment available to the Odoo process. |
 | Invalid base URL | Set `MC_BASE_URL` to the public origin only. Use HTTPS, or HTTP only for `localhost`/`127.0.0.1`. |
-| OAuth client not configured | Check the provider's client ID and secret in the source Odoo is using. For JSON, use exact `MC_...` keys under `gmail` or `outlook`. |
+| OAuth client not configured | Check the provider's `client_id` and `client_secret` values in its `gmail` or `outlook` JSON section. |
 | Redirect URI mismatch or OAuth failure | Confirm the provider registration exactly matches `<MC_BASE_URL>/mail/oauth/callback`. Check OAuth permissions and consent, then reconnect as the account owner. The callback displays a generic error rather than provider details. |
 | POP3 connection failure | Check host, port, username, password/app password, network access and TLS certificate. Confirm POP access is enabled and the server supports UIDL. |
 | SMTP authentication failure | Check SMTP host, port, TLS mode and the shared POP3/SMTP username and password. Confirm the provider permits SMTP authentication. |
-| JSON file not loaded | Check `MC_CONFIG_FILE`, JSON syntax, keys and file permissions. The file must not be a symlink and must have mode `600`. |
+| Environment variables not loaded | Check that the deployment injects the expected variables into the Odoo process. For Docker Compose, check the `env_file` path relative to the Compose file and inspect `docker compose exec odoo env` (avoid sharing output containing secrets). |
 | Access denied or account not shown | Ensure the user has a Mail Client group, is signed in as the account owner and has the account's company enabled. Manager access does not grant access to another user's mailbox. |

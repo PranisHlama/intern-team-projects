@@ -65,7 +65,13 @@ mail_client/
 - The Python packages `requests` and `cryptography`.
 - For live use, the applicable provider account and server configuration. Gmail and Outlook require OAuth application settings. POP3 + SMTP requires compatible mail servers and account credentials.
 
-## Documentation
+## Configuration
+
+Configure server-side settings through environment variables available to the Odoo process. Docker Compose supports loading these through `env_file`. The module reads standard process environment variables directly, with no dotenv dependency.
+
+Keep `/var/lib/odoo` persistent to preserve the encrypted account credential vault.
+
+See [Configuration guide](../docs/configuration_guide.md) for required variable names, OAuth setup, deployment instructions, and troubleshooting.
 
 ## Project Status
 
