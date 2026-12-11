@@ -1,0 +1,112 @@
+// Cafe Promotion Verification POS Styles
+
+.cafe-verification-widget {
+    .badge {
+        font-size: 0.7rem;
+    }
+    
+    .fw-bold {
+        font-size: 0.9rem;
+    }
+    
+    .text-muted {
+        font-size: 0.75rem;
+    }
+}
+
+.cafe-promotion-widget {
+    animation: slideIn 0.3s ease-out;
+    
+    .badge {
+        font-size: 0.75rem;
+    }
+    
+    h6 {
+        font-size: 0.85rem;
+    }
+    
+    small {
+        font-size: 0.7rem;
+    }
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+// Receipt promotion section
+.receipt-promotion-section {
+    font-size: 0.85rem;
+    
+    .border-top {
+        border-color: #dee2e6 !important;
+    }
+}
+
+// Order line promotion info
+.orderline-promotion-info {
+    font-style: italic;
+    color: #198754 !important;
+}
+
+// Status badges
+.badge.bg-success {
+    background-color: #198754 !important;
+}
+
+.badge.bg-warning {
+    background-color: #ffc107 !important;
+    color: #000 !important;
+}
+
+.badge.bg-danger {
+    background-color: #dc3545 !important;
+}
+
+.badge.bg-secondary {
+    background-color: #6c757d !important;
+}
+
+.badge.bg-info {
+    background-color: #0dcaf0 !important;
+    color: #000 !important;
+}
+
+// Text color utilities
+.text-success {
+    color: #198754 !important;
+}
+
+.text-warning {
+    color: #ffc107 !important;
+}
+
+.text-danger {
+    color: #dc3545 !important;
+}
+
+.text-secondary {
+    color: #6c757d !important;
+}
+
+.text-muted {
+    color: #6c757d !important;
+}
+
+// Animation for promotion application
+.promotion-applied {
+    animation: pulse 0.5s ease-in-out;
+}
+
+@keyframes pulse {
+    0% { background-color: transparent; }
+    50% { background-color: rgba(25, 135, 84, 0.1); }
+    100% { background-color: transparent; }
+}

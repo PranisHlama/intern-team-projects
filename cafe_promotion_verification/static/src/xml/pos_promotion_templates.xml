@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <!-- Customer Verification Widget Template -->
+    <t t-name="cafe_promotion_verification.CustomerVerificationWidget">
+        <div class="cafe-verification-widget p-2 border rounded bg-light" t-if="state.verificationData">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">
+                    <i class="fa fa-id-badge me-1"></i>
+                    Membership Status
+                </h6>
+                <span class="badge bg-info" t-if="state.canVerify">Officer</span>
+            </div>
+            
+            <div class="row mb-2">
+                <div class="col-6">
+                    <small class="text-muted">Type:</small>
+                    <div class="fw-bold">
+                        <t t-esc="getMembershipLabel(state.verificationData.membership_type)"/>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <small class="text-muted">Status:</small>
+                    <div class="fw-bold">
+                        <span t-att-class="getStatusClass(state.verificationData.verification_status)">
+                            <t t-esc="getStatusLabel(state.verificationData.verification_status)"/>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mb-2" t-if="state.verificationData.verification_expiry_date">
+                <div class="col-12">
+                    <small class="text-muted">Expires:</small>
+                    <div>
+                        <t t-esc="state.verificationData.verification_expiry_date"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row" t-if="isEligible()">
+                <div class="col-12">
+                    <hr class="my-1"/>
+                    <div class="text-success fw-bold">
+                        <i class="fa fa-check-circle me-1"></i>
+                        Eligible for <t t-esc="getDiscount()"/> Membership Discount
+                    </div>
+                </div>
+            </div>
+
+            <div class="row" t-if="!isEligible() and state.verificationData.membership_type != 'regular'">
+                <div class="col-12">
+                    <hr class="my-1"/>
+                    <div class="text-muted small">
+                        <i class="fa fa-times-circle me-1"></i>
+                        Not eligible for membership discount
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- Promotion Display Widget Template -->
+    <t t-name="cafe_promotion_verification.PromotionDisplayWidget">
+        <div class="cafe-promotion-widget p-2 border rounded bg-success bg-opacity-10" t-if="hasPromotion()">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1 text-success">
+                        <i class="fa fa-tag me-1"></i>
+                        <t t-esc="getPromotionName()"/>
+                    </h6>
+                    <small class="text-muted">
+                        <span class="badge bg-secondary me-1">
+                            <t t-esc="getPromotionTypeLabel()"/>
+                        </span>
+                        <span class="fw-bold">
+                            <t t-esc="getDiscountPercentage()"/>% Discount
+                        </span>
+                    </small>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-success fs-6">
+                        -<t t-esc="getDiscountPercentage()"/>%
+                    </span>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- Receipt Template Extension for Promotion -->
+    <t t-name="cafe_promotion_verification.ReceiptPromotion" owl="1">
+        <t t-if="order.applied_promotion_id or order.promotion_type">
+            <div class="receipt-promotion-section mt-2 pt-2 border-top">
+                <div class="d-flex justify-content-between">
+                    <span>
+                        <strong>Promotion:</strong> 
+                        <t t-if="order.promotion_type === 'membership'">
+                            Membership Discount (<t t-esc="order.partner_id.membership_type"/>)
+                        </t>
+                        <t t-else>
+                            <t t-esc="order.applied_promotion_id.name"/>
+                        </t>
+                    </span>
+                    <span class="text-end">
+                        <strong>-<t t-esc="order.applied_discount_percentage"/>%</strong>
+                        <t t-if="order.applied_discount_amount">
+                            (<t t-esc="order.applied_discount_amount.toFixed(2)"/>)
+                        </t>
+                    </span>
+                </div>
+            </div>
+        </t>
+    </t>
+
+    <!-- Order Line Promotion Display -->
+    <t t-name="cafe_promotion_verification.OrderLinePromotion" owl="1">
+        <div class="orderline-promotion-info small text-success ms-2" 
+             t-if="line.promotion_id or line.discount > 0">
+            <i class="fa fa-tag me-1"></i>
+            <span t-if="line.promotion_id" t-esc="line.promotion_id.name"/>
+            <span t-else>Discount</span>
+            : -<t t-esc="line.discount"/>%
+        </div>
+    </t>
+</templates>

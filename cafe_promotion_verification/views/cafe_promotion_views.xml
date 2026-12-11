@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Cafe Promotion Tree View -->
+    <record id="view_cafe_promotion_tree" model="ir.ui.view">
+        <field name="name">cafe.promotion.tree</field>
+        <field name="model">cafe.promotion</field>
+        <field name="arch" type="xml">
+            <tree string="Promotions" decoration-info="not active">
+                <field name="name"/>
+                <field name="discount_percentage" widget="progressbar" string="Discount %"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="start_time" widget="float_time"/>
+                <field name="end_time" widget="float_time"/>
+                <field name="minimum_amount"/>
+                <field name="pos_config_ids" widget="many2many_tags"/>
+                <field name="active"/>
+                <field name="priority"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Cafe Promotion Form View -->
+    <record id="view_cafe_promotion_form" model="ir.ui.view">
+        <field name="name">cafe.promotion.form</field>
+        <field name="model">cafe.promotion</field>
+        <field name="arch" type="xml">
+            <form string="Promotion">
+                <header>
+                    <field name="active" widget="boolean_toggle" options="{'terminology': 'archive'}"/>
+                </header>
+                <sheet>
+                    <group string="Basic Information">
+                        <field name="name"/>
+                        <field name="discount_percentage"/>
+                        <field name="priority"/>
+                    </group>
+                    <group string="Date Range">
+                        <field name="start_date"/>
+                        <field name="end_date"/>
+                    </group>
+                    <group string="Time Window">
+                        <field name="start_time" widget="float_time"/>
+                        <field name="end_time" widget="float_time"/>
+                    </group>
+                    <group string="Conditions">
+                        <field name="minimum_amount"/>
+                        <field name="pos_config_ids" widget="many2many_tags" options="{'no_create': True, 'no_open': True}"/>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" widget="mail_followers"/>
+                    <field name="activity_ids" widget="mail_activity"/>
+                    <field name="message_ids" widget="mail_thread"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- Cafe Promotion Search View -->
+    <record id="view_cafe_promotion_search" model="ir.ui.view">
+        <field name="name">cafe.promotion.search</field>
+        <field name="model">cafe.promotion</field>
+        <field name="arch" type="xml">
+            <search string="Promotions">
+                <field name="name"/>
+                <field name="pos_config_ids"/>
+                <filter name="active" string="Active" domain="[('active', '=', True)]"/>
+                <filter name="inactive" string="Inactive" domain="[('active', '=', False)]"/>
+                <group string="Group By">
+                    <filter name="by_config" string="POS Config" context="{'group_by': 'pos_config_ids'}"/>
+                    <filter name="by_active" string="Active" context="{'group_by': 'active'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action Window (already defined in security, but can override here) -->
+    <record id="action_cafe_promotion" model="ir.actions.act_window">
+        <field name="name">Promotions</field>
+        <field name="res_model">cafe.promotion</field>
+        <field name="view_mode">tree,form,search</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first time-based promotion!
+            </p>
+        </field>
+    </record>
+</odoo>

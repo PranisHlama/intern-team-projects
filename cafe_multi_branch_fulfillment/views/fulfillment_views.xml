@@ -1,0 +1,186 @@
+<odoo>
+    <record id="view_cafe_fulfillment_plan_list" model="ir.ui.view">
+        <field name="name">cafe.fulfillment.plan.list</field>
+        <field name="model">cafe.fulfillment.plan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="sale_order_id"/>
+                <field name="destination_warehouse_id"/>
+                <field name="requested_delivery_datetime"/>
+                <field name="recommended_delivery_datetime"/>
+                <field name="deadline_met"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_cafe_fulfillment_plan_form" model="ir.ui.view">
+        <field name="name">cafe.fulfillment.plan.form</field>
+        <field name="model">cafe.fulfillment.plan</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_recommend" type="object"
+                            string="Recalculate Recommendation" class="btn-primary"
+                            invisible="state == 'transfers_created'"/>
+                    <button name="action_create_transfers" type="object"
+                            string="Reserve Transfers" class="btn-primary"
+                            invisible="not deadline_met or state == 'transfers_created'"/>
+                    <button name="action_create_manufacturing_orders" type="object"
+                            string="Create Manufacturing Orders"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="sale_order_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="destination_warehouse_id"/>
+                        </group>
+                        <group>
+                            <field name="requested_delivery_datetime"/>
+                            <field name="recommended_delivery_datetime"/>
+                            <field name="deadline_met"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Product Demand">
+                            <field name="line_ids" readonly="1">
+                                <list>
+                                    <field name="product_id"/>
+                                    <field name="product_qty"/>
+                                    <field name="allocated_qty"/>
+                                    <field name="unallocated_qty"/>
+                                    <field name="fulfilled_qty"/>
+                                    <field name="pending_qty"/>
+                                    <field name="manufacturing_shortage_qty"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Source Recommendations">
+                            <field name="allocation_ids" readonly="1">
+                                <list>
+                                    <field name="line_id"/>
+                                    <field name="source_warehouse_id"/>
+                                    <field name="physical_qty"/>
+                                    <field name="reserved_qty"/>
+                                    <field name="available_qty"/>
+                                    <field name="minimum_qty"/>
+                                    <field name="quantity"/>
+                                    <field name="transfer_required"/>
+                                    <field name="transport_available"/>
+                                    <field name="estimated_arrival"/>
+                                    <field name="transfer_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Manufacturing Orders">
+                            <field name="manufacturing_order_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="product_qty"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_cafe_fulfillment_plans" model="ir.actions.act_window">
+        <field name="name">Fulfillment Plans</field>
+        <field name="res_model">cafe.fulfillment.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_cafe_branch_stock_rule_list" model="ir.ui.view">
+        <field name="name">cafe.branch.stock.rule.list</field>
+        <field name="model">cafe.branch.stock.rule</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="warehouse_id"/>
+                <field name="product_id"/>
+                <field name="minimum_qty"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_cafe_branch_stock_rule_form" model="ir.ui.view">
+        <field name="name">cafe.branch.stock.rule.form</field>
+        <field name="model">cafe.branch.stock.rule</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="warehouse_id"/>
+                        <field name="product_id"/>
+                        <field name="minimum_qty"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_cafe_branch_stock_rules" model="ir.actions.act_window">
+        <field name="name">Minimum Stock Rules</field>
+        <field name="res_model">cafe.branch.stock.rule</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_cafe_warehouse_form" model="ir.ui.view">
+        <field name="name">stock.warehouse.form.cafe.fulfillment</field>
+        <field name="model">stock.warehouse</field>
+        <field name="inherit_id" ref="stock.view_warehouse"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/sheet" position="inside">
+                <group string="Cafe Fulfillment">
+                    <field name="cafe_is_central_bakery"/>
+                    <field name="cafe_fulfillment_priority"/>
+                    <field name="cafe_transport_available"/>
+                    <field name="cafe_next_transport_datetime"
+                           invisible="cafe_transport_available"/>
+                    <field name="cafe_transfer_lead_hours"/>
+                    <field name="cafe_customer_delivery_lead_hours"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sale_order_form_cafe_fulfillment" model="ir.ui.view">
+        <field name="name">sale.order.form.cafe.fulfillment</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_create_cafe_fulfillment_plan" type="object"
+                        string="Fulfillment Plan" class="btn-secondary"
+                        invisible="state == 'cancel'"/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <group string="Cafe Delivery Commitment">
+                    <field name="cafe_delivery_deadline"/>
+                    <field name="cafe_recommended_delivery_datetime" readonly="1"/>
+                    <field name="cafe_fulfillment_plan_ids" invisible="1"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="menu_cafe_fulfillment_root" name="Cafe Fulfillment"
+              sequence="65" groups="base.group_user"/>
+    <menuitem id="menu_cafe_fulfillment_plans" name="Fulfillment Plans"
+              parent="menu_cafe_fulfillment_root"
+              action="action_cafe_fulfillment_plans" sequence="10"/>
+    <menuitem id="menu_cafe_branch_stock_rules" name="Minimum Stock Rules"
+              parent="menu_cafe_fulfillment_root"
+              action="action_cafe_branch_stock_rules" sequence="20"/>
+</odoo>

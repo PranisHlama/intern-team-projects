@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Group for verification permission -->
+    <record id="group_verify_customer" model="res.groups">
+        <field name="name">Verify Customer</field>
+        <field name="category_id" ref="base.module_category_point_of_sale"/>
+        <field name="implied_ids" eval="[(4, ref('point_of_sale.group_pos_manager'))]"/>
+        <field name="users" eval="[(4, ref('base.user_root'))]"/>
+    </record>
+
+    <!-- Record rule for multi-branch isolation on cafe.promotion -->
+    <record id="cafe_promotion_branch_rule" model="ir.rule">
+        <field name="name">Cafe Promotion Branch Isolation</field>
+        <field name="model_id" ref="model_cafe_promotion"/>
+        <field name="domain_force">
+            ['|', ('pos_config_ids', '=', False), ('pos_config_ids', 'in', user.pos_config_ids.ids)]
+        </field>
+        <field name="groups" eval="[(4, ref('point_of_sale.group_pos_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Record rule for multi-branch isolation on verification log -->
+    <record id="verification_log_branch_rule" model="ir.rule">
+        <field name="name">Verification Log Branch Isolation</field>
+        <field name="model_id" ref="model_cafe_customer_verification_log"/>
+        <field name="domain_force">
+            ['|', ('partner_id.pos_config_ids', '=', False), ('partner_id.pos_config_ids', 'in', user.pos_config_ids.ids)]
+        </field>
+        <field name="groups" eval="[(4, ref('point_of_sale.group_pos_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <!-- Record rule: only verification officers can write verification fields on partner -->
+    <record id="partner_verification_write_rule" model="ir.rule">
+        <field name="name">Partner Verification Fields Write Access</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('cafe_promotion_verification.group_verify_customer'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Menu items -->
+    <menuitem id="menu_cafe_promotion_root" name="Cafe Promotions" sequence="10" groups="point_of_sale.group_pos_manager"/>
+    <menuitem id="menu_cafe_promotion" name="Promotions" parent="menu_cafe_promotion_root" action="action_cafe_promotion" sequence="10" groups="point_of_sale.group_pos_manager"/>
+    <menuitem id="menu_verification_log" name="Verification Log" parent="menu_cafe_promotion_root" action="action_customer_verification_log" sequence="20" groups="cafe_promotion_verification.group_verify_customer"/>
+
+    <!-- Actions -->
+    <record id="action_cafe_promotion" model="ir.actions.act_window">
+        <field name="name">Promotions</field>
+        <field name="res_model">cafe.promotion</field>
+        <field name="view_mode">tree,form,search</field>
+        <field name="domain">[]</field>
+        <field name="context">{'search_default_active': 1}</field>
+    </record>
+
+    <record id="action_customer_verification_log" model="ir.actions.act_window">
+        <field name="name">Verification Log</field>
+        <field name="res_model">cafe.customer.verification.log</field>
+        <field name="view_mode">tree,form,search</field>
+        <field name="domain">[]</field>
+        <field name="context">{'search_default_partner_id': 1}</field>
+    </record>
+</odoo>
