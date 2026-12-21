@@ -1,10 +1,9 @@
-"""Phase 9A: operational departments and Head Office's assignment of Employees to them.
+"""Operational departments and Head Office's assignment of Employees to them.
 
-A department here is an operational area (Sales, Inventory, Purchasing), not an org-chart unit: hr.department gives each
+A department here is an operational area (POS, Sales, Inventory, Purchasing), not an org-chart unit: hr.department gives each
 employee one department. Membership lives on res.users, beside the branch, and is separate from roles and security
-groups: an Employee holds no rights on POS, Stock or Purchase records. get_department_operations checks role, employee
-record, branch, company and membership on every call, then reads through the existing calculations for the user's own
-branch and returns only the fields the operations view selects.
+groups: assigned Sales, Inventory and Purchasing departments grant access to their respective native Odoo apps, scoped to the
+Employee's branch. Department dashboard access continues to check role, employee record, branch, company and membership.
 """
 
 from odoo import api, fields, models
@@ -21,7 +20,7 @@ class StrategicDepartment(models.Model):
     _order = "sequence, id"
 
     name = fields.Char(required=True, translate=True)
-    code = fields.Selection([("sales", "Sales"), ("inventory", "Inventory"), ("purchasing", "Purchasing")], required=True)
+    code = fields.Selection([("sales", "POS"), ("sales_orders", "Sales"), ("inventory", "Inventory"), ("purchasing", "Purchasing")], required=True)
     sequence = fields.Integer(default=10)
 
     _code_unique = models.Constraint("UNIQUE(code)", "Each operational department exists once.")
