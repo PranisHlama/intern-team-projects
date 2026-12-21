@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_cafe_promotion_user,cafe.promotion user,model_cafe_promotion,base.group_user,1,1,1,1
+access_cafe_promotion_manager,cafe.promotion manager,model_cafe_promotion,point_of_sale.group_pos_manager,1,1,1,1
+access_customer_verification_log_user,cafe.customer.verification.log user,model_cafe_customer_verification_log,base.group_user,1,0,0,0
+access_customer_verification_log_manager,cafe.customer.verification.log manager,model_cafe_customer_verification_log,point_of_sale.group_pos_manager,1,1,1,1
+access_customer_verification_log_officer,cafe.customer.verification.log officer,model_cafe_customer_verification_log,cafe_promotion_verification.group_verify_customer,1,1,1,1

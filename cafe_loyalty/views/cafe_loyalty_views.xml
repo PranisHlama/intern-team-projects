@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_cafe_loyalty_account_tree" model="ir.ui.view">
+        <field name="name">cafe.loyalty.account.list</field>
+        <field name="model">cafe.loyalty.account</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="partner_id"/>
+                <field name="points_balance"/>
+                <field name="tier_id"/>
+                <field name="annual_eligible_spend"/>
+                <field name="spend_year"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_cafe_loyalty_account_form" model="ir.ui.view">
+        <field name="name">cafe.loyalty.account.form</field>
+        <field name="model">cafe.loyalty.account</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="partner_id"/>
+                        <field name="points_balance"/>
+                        <field name="tier_id"/>
+                        <field name="annual_eligible_spend"/>
+                        <field name="spend_year"/>
+                    </group>
+                    <field name="transaction_ids" readonly="1">
+                        <list>
+                            <field name="transaction_date"/>
+                            <field name="transaction_type"/>
+                            <field name="points_delta"/>
+                            <field name="eligible_amount"/>
+                            <field name="pos_order_id"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_cafe_loyalty_account_search" model="ir.ui.view">
+        <field name="name">cafe.loyalty.account.search</field>
+        <field name="model">cafe.loyalty.account</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="tier_id"/>
+                <filter name="negative_balance" string="Negative Balance" domain="[('points_balance', '&lt;', 0)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_tier" string="Tier" context="{'group_by': 'tier_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_cafe_gift_card_tree" model="ir.ui.view">
+        <field name="name">cafe.gift.card.list</field>
+        <field name="model">cafe.gift.card</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="code"/>
+                <field name="partner_id"/>
+                <field name="issued_amount"/>
+                <field name="remaining_amount"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_cafe_gift_card_form" model="ir.ui.view">
+        <field name="name">cafe.gift.card.form</field>
+        <field name="model">cafe.gift.card</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="code"/>
+                        <field name="partner_id"/>
+                        <field name="currency_id"/>
+                        <field name="issued_amount"/>
+                        <field name="remaining_amount"/>
+                        <field name="active"/>
+                    </group>
+                    <field name="transaction_ids" readonly="1">
+                        <list>
+                            <field name="transaction_date"/>
+                            <field name="transaction_type"/>
+                            <field name="amount_delta"/>
+                            <field name="pos_order_id"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_cafe_gift_card_search" model="ir.ui.view">
+        <field name="name">cafe.gift.card.search</field>
+        <field name="model">cafe.gift.card</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field name="partner_id"/>
+                <filter name="outstanding" string="Outstanding Balance" domain="[('remaining_amount', '&gt;', 0)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="view_cafe_loyalty_transaction_tree" model="ir.ui.view">
+        <field name="name">cafe.loyalty.transaction.list</field>
+        <field name="model">cafe.loyalty.transaction</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="transaction_date"/>
+                <field name="account_id"/>
+                <field name="transaction_type"/>
+                <field name="points_delta"/>
+                <field name="eligible_amount"/>
+                <field name="pos_order_id"/>
+                <field name="note"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_cafe_loyalty_accounts" model="ir.actions.act_window">
+        <field name="name">Loyalty Accounts</field>
+        <field name="res_model">cafe.loyalty.account</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_cafe_loyalty_account_search"/>
+    </record>
+    <record id="action_cafe_gift_cards" model="ir.actions.act_window">
+        <field name="name">Gift Cards</field>
+        <field name="res_model">cafe.gift.card</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_cafe_gift_card_search"/>
+    </record>
+    <record id="action_cafe_loyalty_transactions" model="ir.actions.act_window">
+        <field name="name">Points Report</field>
+        <field name="res_model">cafe.loyalty.transaction</field>
+        <field name="view_mode">list</field>
+    </record>
+    <menuitem id="menu_cafe_loyalty_root" name="Cafe Loyalty" sequence="50" groups="point_of_sale.group_pos_manager"/>
+    <menuitem id="menu_cafe_loyalty_accounts" name="Accounts" parent="menu_cafe_loyalty_root" action="action_cafe_loyalty_accounts" sequence="10"/>
+    <menuitem id="menu_cafe_gift_cards" name="Gift Cards" parent="menu_cafe_loyalty_root" action="action_cafe_gift_cards" sequence="20"/>
+    <menuitem id="menu_cafe_loyalty_transactions" name="Points Report" parent="menu_cafe_loyalty_root" action="action_cafe_loyalty_transactions" sequence="30"/>
+</odoo>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo noupdate="1">
+    <record id="tier_bronze" model="cafe.loyalty.tier">
+        <field name="name">Bronze</field>
+        <field name="sequence">10</field>
+        <field name="minimum_annual_spend">0</field>
+        <field name="points_per_100">1</field>
+    </record>
+    <record id="tier_silver" model="cafe.loyalty.tier">
+        <field name="name">Silver</field>
+        <field name="sequence">20</field>
+        <field name="minimum_annual_spend">10000</field>
+        <field name="points_per_100">2</field>
+    </record>
+    <record id="tier_gold" model="cafe.loyalty.tier">
+        <field name="name">Gold</field>
+        <field name="sequence">30</field>
+        <field name="minimum_annual_spend">25000</field>
+        <field name="points_per_100">3</field>
+    </record>
+    <record id="tier_platinum" model="cafe.loyalty.tier">
+        <field name="name">Platinum</field>
+        <field name="sequence">40</field>
+        <field name="minimum_annual_spend">50000</field>
+        <field name="points_per_100">5</field>
+    </record>
+</odoo>

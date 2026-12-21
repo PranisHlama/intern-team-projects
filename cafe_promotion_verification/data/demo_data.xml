@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Demo POS Configurations -->
+    <record id="pos_config_branch_a" model="pos.config">
+        <field name="name">Branch A - Downtown</field>
+        <field name="module_pos_restaurant">True</field>
+        <field name="cash_control">True</field>
+        <field name="receipt_header">Cafe Branch A</field>
+        <field name="receipt_footer">Thank you for visiting!</field>
+    </record>
+
+    <record id="pos_config_branch_b" model="pos.config">
+        <field name="name">Branch B - Mall</field>
+        <field name="module_pos_restaurant">True</field>
+        <field name="cash_control">True</field>
+        <field name="receipt_header">Cafe Branch B</field>
+        <field name="receipt_footer">Thank you for visiting!</field>
+    </record>
+
+    <!-- Demo Promotions -->
+    <record id="promo_morning_coffee" model="cafe.promotion">
+        <field name="name">Morning Coffee Deal</field>
+        <field name="discount_percentage">10.0</field>
+        <field name="start_date" eval="Date.to_string(Date.today())"/>
+        <field name="end_date" eval="Date.to_string(Date.today() + relativedelta(years=1))"/>
+        <field name="start_time">6.0</field>
+        <field name="end_time">10.0</field>
+        <field name="minimum_amount">5.0</field>
+        <field name="pos_config_ids" eval="[(6, 0, [ref('pos_config_branch_a'), ref('pos_config_branch_b')])]"/>
+        <field name="priority">10</field>
+        <field name="active">True</field>
+    </record>
+
+    <record id="promo_happy_hour" model="cafe.promotion">
+        <field name="name">Happy Hour</field>
+        <field name="discount_percentage">15.0</field>
+        <field name="start_date" eval="Date.to_string(Date.today())"/>
+        <field name="end_date" eval="Date.to_string(Date.today() + relativedelta(years=1))"/>
+        <field name="start_time">15.0</field>
+        <field name="end_time">17.0</field>
+        <field name="minimum_amount">10.0</field>
+        <field name="pos_config_ids" eval="[(6, 0, [ref('pos_config_branch_a'), ref('pos_config_branch_b')])]"/>
+        <field name="priority">20</field>
+        <field name="active">True</field>
+    </record>
+
+    <!-- Demo Customers -->
+    <record id="customer_student_verified" model="res.partner">
+        <field name="name">John Student</field>
+        <field name="email">john.student@example.com</field>
+        <field name="phone">+1555123456</field>
+        <field name="membership_type">student</field>
+        <field name="verification_status">verified</field>
+        <field name="verification_date" eval="Date.to_string(Date.today())"/>
+        <field name="verification_expiry_date" eval="Date.to_string(Date.today() + relativedelta(years=1))"/>
+        <field name="verification_reference">STU-2024-001</field>
+        <field name="verified_by" ref="base.user_root"/>
+    </record>
+
+    <record id="customer_corporate_verified" model="res.partner">
+        <field name="name">Jane Corporate</field>
+        <field name="email">jane.corporate@example.com</field>
+        <field name="phone">+1555789012</field>
+        <field name="membership_type">corporate</field>
+        <field name="verification_status">verified</field>
+        <field name="verification_date" eval="Date.to_string(Date.today())"/>
+        <field name="verification_expiry_date" eval="Date.to_string(Date.today() + relativedelta(years=1))"/>
+        <field name="verification_reference">CORP-2024-001</field>
+        <field name="verified_by" ref="base.user_root"/>
+    </record>
+
+    <record id="customer_student_pending" model="res.partner">
+        <field name="name">Bob Pending</field>
+        <field name="email">bob.pending@example.com</field>
+        <field name="phone">+1555345678</field>
+        <field name="membership_type">student</field>
+        <field name="verification_status">pending</field>
+        <field name="verification_reference">STU-2024-002</field>
+    </record>
+
+    <record id="customer_regular" model="res.partner">
+        <field name="name">Alice Regular</field>
+        <field name="email">alice.regular@example.com</field>
+        <field name="phone">+1555901234</field>
+        <field name="membership_type">regular</field>
+        <field name="verification_status">pending</field>
+    </record>
+</odoo>

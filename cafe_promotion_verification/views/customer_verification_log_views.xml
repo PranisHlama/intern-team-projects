@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Customer Verification Log Tree View -->
+    <record id="view_customer_verification_log_tree" model="ir.ui.view">
+        <field name="name">cafe.customer.verification.log.tree</field>
+        <field name="model">cafe.customer.verification.log</field>
+        <field name="arch" type="xml">
+            <tree string="Verification Log" default_order="verification_date desc">
+                <field name="partner_id"/>
+                <field name="previous_status"/>
+                <field name="new_status"/>
+                <field name="verified_by"/>
+                <field name="verification_date"/>
+                <field name="remarks"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Customer Verification Log Form View -->
+    <record id="view_customer_verification_log_form" model="ir.ui.view">
+        <field name="name">cafe.customer.verification.log.form</field>
+        <field name="model">cafe.customer.verification.log</field>
+        <field name="arch" type="xml">
+            <form string="Verification Log" create="false" edit="false">
+                <sheet>
+                    <group string="Customer">
+                        <field name="partner_id"/>
+                    </group>
+                    <group string="Status Change">
+                        <field name="previous_status"/>
+                        <field name="new_status"/>
+                    </group>
+                    <group string="Verification Details">
+                        <field name="verified_by"/>
+                        <field name="verification_date"/>
+                    </group>
+                    <group string="Remarks">
+                        <field name="remarks"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Customer Verification Log Search View -->
+    <record id="view_customer_verification_log_search" model="ir.ui.view">
+        <field name="name">cafe.customer.verification.log.search</field>
+        <field name="model">cafe.customer.verification.log</field>
+        <field name="arch" type="xml">
+            <search string="Verification Log">
+                <field name="partner_id"/>
+                <field name="verified_by"/>
+                <filter name="recent" string="Last 30 Days" domain="[('verification_date', '>=', (datetime.now() - timedelta(days=30)).strftime('%%Y-%%m-%%d'))]"/>
+                <group string="Group By">
+                    <filter name="by_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="by_status" string="New Status" context="{'group_by': 'new_status'}"/>
+                    <filter name="by_date" string="Date" context="{'group_by': 'verification_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action (already defined in security) -->
+    <record id="action_customer_verification_log" model="ir.actions.act_window">
+        <field name="name">Verification Log</field>
+        <field name="res_model">cafe.customer.verification.log</field>
+        <field name="view_mode">tree,form,search</field>
+    </record>
+</odoo>

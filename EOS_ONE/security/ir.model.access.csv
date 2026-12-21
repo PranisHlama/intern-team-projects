@@ -1,0 +1,2 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_eos_accountability_seat_user,eos.accountability.seat.user,model_eos_accountability_seat,base.group_user,1,1,1,1

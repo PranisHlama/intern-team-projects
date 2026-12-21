@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Partner Form View Extension -->
+    <record id="view_res_partner_form_inherit_cafe_verification" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.cafe.verification</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Cafe Verification" groups="point_of_sale.group_pos_user">
+                    <group string="Membership">
+                        <field name="membership_type"/>
+                        <field name="verification_status"/>
+                        <field name="is_membership_eligible" readonly="1"/>
+                    </group>
+                    <group string="Verification Details">
+                        <field name="verification_date"/>
+                        <field name="verification_expiry_date"/>
+                        <field name="verification_reference"/>
+                        <field name="verified_by" readonly="1" groups="cafe_promotion_verification.group_verify_customer"/>
+                    </group>
+                    <group string="Verification History">
+                        <field name="verification_log_ids" widget="one2many_list" readonly="1"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Add verification_log_ids field to partner for one2many display -->
+    <record id="view_res_partner_form_inherit_verification_log" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.verification.log</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="verification_log_ids" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

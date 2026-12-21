@@ -1,0 +1,9 @@
+id,name,model_id,group_id/id,operation,domain
+access_cafe_fulfillment_plan_user,cafe.fulfillment.plan.user,cafe.fulfillment.plan,base.group_user,crud,
+access_cafe_fulfillment_line_user,cafe.fulfillment.line.user,cafe.fulfillment.line,base.group_user,crud,
+access_cafe_fulfillment_allocation_user,cafe.fulfillment.allocation.user,cafe.fulfillment.allocation,base.group_user,crud,
+access_cafe_branch_stock_rule_user,cafe.branch.stock.rule.user,cafe.branch.stock.rule,base.group_user,crud,
+cafe_fulfillment_plan_company_rule,cafe.fulfillment.plan multi-company,cafe.fulfillment.plan,,crud,"[('company_id', 'in', company_ids)]"
+cafe_fulfillment_line_company_rule,cafe.fulfillment.line multi-company,cafe.fulfillment.line,,crud,"[('company_id', 'in', company_ids)]"
+cafe_fulfillment_allocation_company_rule,cafe.fulfillment.allocation multi-company,cafe.fulfillment.allocation,,crud,"[('company_id', 'in', company_ids)]"
+cafe_branch_stock_rule_company_rule,cafe.branch.stock.rule multi-company,cafe.branch.stock.rule,,crud,"[('company_id', 'in', company_ids)]"
